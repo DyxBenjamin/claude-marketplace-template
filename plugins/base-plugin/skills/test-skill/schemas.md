@@ -9,6 +9,9 @@ related: [plugins/base-plugin/scripts/schemas.ts, plugins/base-plugin/scripts/ag
 These are the JSON files the skill-authoring skills, their scripts, agents and the eval viewer read and write.
 Field names are exact: the scripts and the viewer read them as written here.
 
+Contents: evals.json, eval_metadata.json, feedback.json, history.json, grading.json, metrics.json, timing.json,
+benchmark.json, comparison.json, analysis.json.
+
 ---
 
 ## evals.json
