@@ -122,3 +122,18 @@ The scope is the plugin name, `catalog` or `template`; one commit touches one pl
 `plugins/<name>/CHANGELOG.md`; the root `CHANGELOG.md` covers the component `template`, everything outside
 `plugins/`. The full standard is the `## Changelog` section of `.claude/skills/review-marketplace/rules.md`, and
 `check-commits.ts` in that folder enforces it on commits and on the pull request title.
+
+## Pull Requests
+
+- A change pull request merges with rebase (`gh pr merge <n> --rebase`), so each commit keeps its scope and lands
+  in its own component's changelog; a squash merge would fold several plugins into one entry.
+- Release Please opens one release pull request per component (`chore(release): <component> <version>`). Each
+  one edits its own line of `.release-please-manifest.json`, so after one merges the others conflict on that
+  file. Claude merges them one at a time with `gh pr merge <n> --squash --delete-branch`, and waits for the
+  Release workflow of each merge to succeed before taking the next.
+- When the next release pull request shows `CONFLICTING`, Claude checks out its branch, merges `origin/main` into
+  it, resolves `.release-please-manifest.json` by keeping every component's highest version (the released ones
+  from `main`, the pending one from the branch), checks the file with `jq .`, pushes, and merges once GitHub
+  reports it `MERGEABLE`. No other file of a release pull request is edited by hand.
+- Release pull requests run no checks, because GitHub starts no workflow for a pull request the bot's
+  `GITHUB_TOKEN` opens; Claude reads their diff (version, changelog, manifest) before merging.
