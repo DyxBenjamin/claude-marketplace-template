@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.1](https://github.com/DyxBenjamin/claude-marketplace-template/compare/template--v2.0.0...template--v2.0.1) (2026-12-20)
+
+
+### Documentation
+
+* **template:** add pull request handling rules ([2f1224d](https://github.com/DyxBenjamin/claude-marketplace-template/commit/2f1224d6f7a49669c7ecfe847ee3fc3dde5d5443))
+
 ## [2.0.0](https://github.com/DyxBenjamin/claude-marketplace-template/compare/template--v1.0.0...template--v2.0.0) (2026-12-20)
 
 
