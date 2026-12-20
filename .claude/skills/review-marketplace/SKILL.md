@@ -18,7 +18,7 @@ Claude runs the Steps as `delegate.md` says.
    `FAIL` and `WARN` lines and never re-derives them by hand. It works on a temporary copy, so the working tree
    stays untouched. It is a wrapper of `review.ts`. Its rule lines (`format`, `data`, `language`, `tone`, `tech`,
    `zod`, `tools`, `license`) come from `check-rules.ts`, which checks the mechanical part of `rules.md` against the
-   types in `allowed-ext.txt`.
+   types in `allowed-ext.txt`; a `standards` line comes from `.claude/skills/sync-standards/check-standards.ts`.
 2. Read `rules.md` and report, per plugin, the rules a script cannot decide (an agent contract's shape, history in
    docs, network calls the README does not name).
 3. For each `FAIL`, name the fix and the skill that applies it: a stale catalog needs

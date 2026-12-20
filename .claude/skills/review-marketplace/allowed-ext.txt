@@ -1,6 +1,6 @@
 # File types the repository's code and plugins may hold: one extension (".sh") or exact file name ("LICENSE")
-# per line. check-rules.ts fails any other file, a .js file other than vendor/zod.generated.js, and a .sh file
-# longer than a wrapper. Docs and config
+# per line. check-rules.ts fails any other file, a .js file other than vendor/zod.generated.js or a plugin's
+# workflows/*.js, and a .sh file longer than a wrapper. Docs and config
 .md
 .json
 .yml
@@ -13,7 +13,16 @@ NOTICE
 .ts
 .tsx
 .mts
-# Generated vendor bundle and wrappers
+# Code: Go, Rust, then Python, in plugins only, when TypeScript cannot meet the need (rules.md, Technologies)
+.go
+go.mod
+go.sum
+.rs
+Cargo.toml
+Cargo.lock
+.py
+pyproject.toml
+# Generated vendor bundle, plugin workflows and wrappers
 .js
 .sh
 # Assets: static pages a script serves or fills in (their scripts are browser JavaScript)

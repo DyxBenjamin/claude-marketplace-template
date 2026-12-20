@@ -91,6 +91,11 @@ for (const dir of pluginDirs) {
   const res = run(['claude', 'plugin', 'validate', dir, '--strict']);
   if (!res.ok) fail('validate', `${dir}: ${firstMatch(res.out, ERROR_LINE)}`);
 }
+// Project skills: validate parses each SKILL.md frontmatter, which Claude Code drops silently when it fails.
+if (fs.existsSync(path.join(root, '.claude', 'skills'))) {
+  const res = run(['claude', 'plugin', 'validate', '.claude/skills']);
+  if (!res.ok) fail('validate', `.claude/skills: ${firstMatch(res.out, /❯|✘|error|Error/)}`);
+}
 
 // Mod tests, for every plugin that ships *.test.ts or *.test.tsx files.
 for (const dir of pluginDirs) {
@@ -110,6 +115,22 @@ const vendor = run(['node', 'scripts/vendor-zod.ts', '--check']);
 if (!vendor.ok) fail('vendor', vendor.out.trim().split('\n')[0]);
 const stamp = run(['node', 'scripts/stamp-delegation.ts', '--check']);
 if (!stamp.ok) fail('stamp', stamp.out.trim().split('\n')[0]);
+
+// Commit subjects of the current branch against main, per the Changelog section of rules.md.
+const branch = run(['git', 'branch', '--show-current']).out.trim();
+if (branch && branch !== 'main' && Number(run(['git', 'rev-list', '--count', 'main..HEAD']).out.trim()) > 0) {
+  const commits = spawnSync('node', [path.join(here, 'check-commits.ts'), '--range', 'main..HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+  for (const line of commits.stdout.split('\n').filter((l) => l.startsWith('FAIL '))) console.log(line);
+  if (commits.status !== 0) fails++;
+}
+
+// Ledger of the sync-standards skill, offline: its FAIL and WARN lines pass through.
+const standardsScript = path.join(root, '.claude', 'skills', 'sync-standards', 'check-standards.ts');
+if (fs.existsSync(standardsScript)) {
+  const standards = spawnSync('node', [standardsScript], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+  for (const line of standards.stdout.split('\n').filter((l) => /^(FAIL|WARN) /.test(l))) console.log(line);
+  if (standards.status !== 0) fails++;
+}
 
 // Versions live only in plugin.json.
 const versioned = catalog.plugins.filter((p) => 'version' in p);

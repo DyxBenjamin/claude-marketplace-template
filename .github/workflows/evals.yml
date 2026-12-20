@@ -42,7 +42,20 @@ jobs:
       - name: Install Claude Code CLI
         run: npm install -g @anthropic-ai/claude-code
 
-      # Models are pinned so scores stay comparable between runs.
+      # `claude plugin eval` needs Claude Code v2.1.269 or later.
+      - name: Check Claude Code version
+        run: |
+          set -euo pipefail
+          version=$(claude --version | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1)
+          min=2.1.269
+          if [ "$(printf '%s\n%s\n' "$min" "$version" | sort -V | head -n 1)" != "$min" ]; then
+            echo "::error::claude $version is below $min, which \`claude plugin eval\` requires"
+            exit 1
+          fi
+
+      # Models are pinned so a model rollout is not mistaken for a plugin regression.
+      # Exit codes: 0 every case at or above the threshold, 1 suite failed, 2 partial run
+      # (cost ceiling hit or credential rejected; the results JSON is still written).
       - name: Run evals
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -56,17 +69,27 @@ jobs:
           for dir in plugins/*/; do
             name=$(basename "$dir")
             [ -z "$PLUGIN" ] || [ "$PLUGIN" = "$name" ] || continue
-            [ -d "${dir}evals" ] || continue
+            # The eval directory is evals/ unless plugin.json sets experimental.evals.
+            evals=$(jq -r '.experimental.evals // "evals"' "${dir}.claude-plugin/plugin.json" 2>/dev/null || echo evals)
+            [ -d "${dir}${evals}" ] || continue
             echo "::group::${name}"
+            code=0
             claude plugin eval "$dir" \
+              --eval-dir "$evals" \
               --trust-plugin \
               --json "eval-results/${name}.json" \
               --threshold "$THRESHOLD" \
               --model claude-sonnet-5-5 \
               --judge-model claude-haiku-5-5 \
               --max-cost-usd "$MAX_COST_USD" \
-              --no-publish || status=1
+              --no-publish || code=$?
             echo "::endgroup::"
+            if [ "$code" -eq 2 ]; then
+              echo "::warning::${name}: partial run (cost ceiling hit or credential rejected); see eval-results/${name}.json"
+              [ -f "eval-results/${name}.json" ] && mv "eval-results/${name}.json" "eval-results/${name}.partial.json"
+            elif [ "$code" -ne 0 ]; then
+              status=1
+            fi
           done
           exit $status
 
