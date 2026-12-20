@@ -98,7 +98,8 @@ if (args.title !== undefined) {
 if (args.range !== undefined) {
   let log: string;
   try {
-    log = git(['log', '--format=%H%x00%s%x00%b%x00%an%x1e', args.range, '--']);
+    // Merge commits (including the one a pull request checkout synthesizes) are no changelog entries.
+    log = git(['log', '--no-merges', '--format=%H%x00%s%x00%b%x00%an%x1e', args.range, '--']);
   } catch (e) {
     console.log(`FAIL range: git log ${args.range} failed: ${e instanceof Error ? e.message.split('\n')[0] : String(e)}`);
     process.exit(1);
