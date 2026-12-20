@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/DyxBenjamin/claude-marketplace-template/compare/base-plugin-v1.0.0...base-plugin--v1.1.0) (2026-12-20)
+
+
+### Features
+
+* **base-plugin:** adopt 5.5 delegation tiers and stricter skill checks ([4d906d2](https://github.com/DyxBenjamin/claude-marketplace-template/commit/4d906d240c1ca6f38f2386748e00e0a4587d01a2))
+
 ## [1.0.0](https://github.com/DyxBenjamin/claude-marketplace-template/compare/base-plugin-v0.1.0...base-plugin-v1.0.0) (2026-10-27)
 
 
