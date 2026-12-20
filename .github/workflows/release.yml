@@ -39,10 +39,19 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # The script's last line, `catalog: added a, b; removed c` or `catalog: none`, becomes
+      # the step output `catalog`, read by the next step through an env var.
       - name: Generate Release Config
-        run: node scripts/generate-release-config.ts
+        id: generate
+        run: |
+          node scripts/generate-release-config.ts | tee "$RUNNER_TEMP/generate.log"
+          summary="$(grep '^catalog: ' "$RUNNER_TEMP/generate.log" | tail -n 1)"
+          printf 'catalog=%s\n' "${summary#catalog: }" >> "$GITHUB_OUTPUT"
 
+      # Plugin adds and removals land in the root CHANGELOG.md as feat(catalog); other syncs stay hidden.
       - name: Commit config changes
+        env:
+          CATALOG: ${{ steps.generate.outputs.catalog }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -50,13 +59,21 @@ jobs:
           if git diff --staged --quiet; then
             echo "No changes to commit"
           else
-            git commit -m "chore: sync marketplace and release config"
+            if [ -n "$CATALOG" ] && [ "$CATALOG" != "none" ]; then
+              changes="$(printf '%s' "$CATALOG" | sed -E 's/^added /add /; s/(^|; )removed /\1remove /')"
+              message="feat(catalog): $changes"
+            else
+              message="chore(catalog): sync marketplace and release config"
+            fi
+            git commit -m "$message"
             git push
           fi
 
       # Release Please runs on every push:
       # - After feat/fix commits: creates or updates the Release PR
-      # - After Release PR merge: creates GitHub Release with git tag
+      # - After Release PR merge: creates GitHub Release with git tag <plugin>--v<version>, or
+      #   <component>--v<version> for the root package (component "template" until new-marketplace renames it;
+      #   ROOT_COMPONENT in scripts/generate-release-config.ts) (tag-separator "--" in release-please-config.json)
       - name: Create Release
         uses: googleapis/release-please-action@v4
         with:

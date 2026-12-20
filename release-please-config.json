@@ -5,8 +5,10 @@
   "bump-patch-for-minor-pre-major": false,
   "include-component-in-tag": true,
   "include-v-in-tag": true,
+  "tag-separator": "--",
   "pull-request-title-pattern": "chore(release): ${component} ${version}",
   "separate-pull-requests": true,
+  "bootstrap-sha": "7cbfe518610a5182ec7cf11a2f5ada8373626c63",
   "changelog-sections": [
     {
       "type": "feat",
@@ -31,6 +33,14 @@
     }
   ],
   "packages": {
+    ".": {
+      "component": "template",
+      "release-type": "simple",
+      "changelog-path": "CHANGELOG.md",
+      "exclude-paths": [
+        "plugins"
+      ]
+    },
     "plugins/base-plugin": {
       "component": "base-plugin",
       "changelog-path": "CHANGELOG.md",
