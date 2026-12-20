@@ -16,7 +16,10 @@ Everything else is automated:
 
 A plugin's `version` lives only in its `plugin.json`. Never add `version` to a
 `marketplace.json` entry: the sync script removes it, and `claude plugin
-validate` warns when both declare one.
+validate` warns when the entry's `version` disagrees with the plugin's own
+manifest. Keeping the version only in `plugin.json` avoids that drift. Release
+tags are `<plugin>--v<version>`, and dependency version ranges resolve against
+those tags in this marketplace repo.
 
 ## plugin.json Template
 
@@ -34,6 +37,9 @@ validate` warns when both declare one.
 }
 ```
 
+`$schema` is ignored at load, and the schemastore schema lags the docs.
+`claude plugin validate` is the authoritative check for a manifest.
+
 ## What a Plugin Can Contain
 
 `plugin.json` is the only required file, but a plugin can ship much more than the
@@ -43,47 +49,76 @@ root** (not inside `.claude-plugin/`) and is auto-discovered:
 | Component | Location | What it adds |
 | --- | --- | --- |
 | Skills | `skills/<name>/SKILL.md` | `/plugin:skill` shortcuts Claude can also invoke automatically |
-| Commands | `commands/*.md` | Flat-file skills (use `skills/` for new plugins) |
+| Commands | `commands/*.md` | Legacy flat-file form of skills: commands are the older format, and skills supersede them for new work |
 | Subagents | `agents/*.md` | Specialized agents shown in `/agents` |
 | Hooks | `hooks/hooks.json` | Event handlers (PreToolUse, PostToolUse, SessionStart, …) |
 | MCP servers | `.mcp.json` | External tools/services via Model Context Protocol |
 | LSP servers | `.lsp.json` | Language-server code intelligence |
-| Monitors | `monitors/monitors.json` | Background watchers that notify Claude |
-| Output styles / Themes | `output-styles/`, `themes/` | Response styling and `/theme` presets |
-| Executables | `bin/` | Binaries added to the Bash tool's `PATH` |
-| Plugin defaults | `settings.json` | `agent` / `subagentStatusLine` defaults when enabled |
+| Workflows | `workflows/` | Workflow `.js` files, run as `/<plugin>:<name>`; manifest key `workflows` |
+| Channels | `channels` entry in `plugin.json` | Binds a message channel to one of the plugin's MCP servers by server key; channels are a research preview |
+| Monitors | `monitors/monitors.json` | Background watchers that notify Claude; manifest key `experimental.monitors` |
+| Output styles | `output-styles/` | Response styling |
+| Themes | `themes/<slug>.json` | `/theme` presets; manifest key `experimental.themes` |
+| Executables | `bin/` | Binaries added to the Bash tool's `PATH`. claude.ai and Cowork don't install a plugin that has a top-level `bin/` directory |
 | Mods | `hooks/hooks.json` `modules` + an ES module exporting `register(on, options)` | In-process TypeScript hooks: draw panes and bands, add `/commands`, rewrite tool calls (see `plugins/example-mod`) |
-| Mod tests | `**/*.test.ts` | Offline tests run by `claude plugin test` (CI runs them) |
+| Mod tests | `**/*.test.ts(x)` | Offline tests run by `claude plugin test` (CI runs them) |
 | Evals | `evals/<case>/prompt.md` + `graders/*.md` | Scored cases run by `claude plugin eval`, with a no-plugin baseline (see `plugins/base-plugin/evals`) |
 
 Manifest-level extras (in `plugin.json`): `userConfig` (values prompted at enable
 time, e.g. API tokens), `dependencies` (other plugins, with semver ranges),
-`defaultEnabled`, `displayName`, `license`, `homepage`, `repository`.
+`defaultEnabled`, `displayName`, `license`, `homepage`, `repository`, `types`
+(mod `.d.ts`), `metadata`, `workflows`, `experimental.evals`, `engines`,
+`network` and the directory listing fields `icon`, `documentationUrl`,
+`supportUrl`, `privacyPolicyUrl`, `termsOfServiceUrl`.
 
-Reference scripts and configs with `${CLAUDE_PLUGIN_ROOT}` (plugin install dir)
-or `${CLAUDE_PLUGIN_DATA}` (dependencies and caches that belong to no project) — never absolute or
-`../` paths, which break once the plugin is copied to the cache.
+- `engines.claude-code` is a semver range. It needs Claude Code v2.1.323+, and
+  Claude Code v2.0.15-v2.1.75 reject a manifest that has it.
+- `network.hosts` lists the hosts the plugin reaches. `claude plugin validate`
+  lists them; the field allows or blocks nothing (v2.1.328+).
+- `themes` and `monitors` belong under `experimental`; top-level keys draw a
+  validate warning.
 
-Full schemas: <https://code.claude.com/docs/en/plugins-reference>.
+Reference scripts and configs with `${CLAUDE_PLUGIN_ROOT}` (plugin install dir),
+`${CLAUDE_PLUGIN_DATA}` (dependencies and caches that belong to no project) or
+`${CLAUDE_PROJECT_DIR}` (the project root) — never absolute or `../` paths, which
+break once the plugin is copied to the cache. The variables aren't present in the
+environment of commands Claude runs through the Bash tool; skill and agent bodies
+get them substituted inline.
+
+Full schemas: <https://code.claude.com/docs/en/plugins/manifest-reference>
+(`plugin.json` fields) and <https://code.claude.com/docs/en/plugins/components>
+(component map).
 
 ## Code
 
-All code is TypeScript that Node 24 runs directly; `npm ci` installs the toolchain. A `.sh` file only wraps a
-`.ts` file in at most 5 lines, and zod validates every input and output. The rules are in
-`.claude/skills/review-marketplace/rules.md`; `npm run typecheck`, `node scripts/vendor-zod.ts --check` and
-`.claude/skills/review-marketplace/review.sh` check them.
+TypeScript that Node 24 runs directly is the default for every script, hook, server and mod; `npm ci` installs
+the toolchain. Mods and repository code (`scripts/`, `.claude/skills/`) are TypeScript only. When TypeScript
+cannot meet a need, a plugin uses Go, then Rust, then Python, and its README holds a `## Runtime` section with
+the language, the reason and the install command. Go and Rust ship as source that a `.ts` launcher builds into
+`${CLAUDE_PLUGIN_DATA}/bin/`; Python runs as a PEP 723 script with `uv run --script`. The one hand-written
+JavaScript is a plugin's `workflows/*.js`. A `.sh` file only wraps a `.ts` file in at most 5 lines.
 
-## Skills and Agents
+Every input and output is validated at the boundary: zod (TypeScript), `DisallowUnknownFields` (Go),
+`deny_unknown_fields` (Rust), pydantic (Python). The rules are in `.claude/skills/review-marketplace/rules.md`;
+`npm run typecheck`, `node scripts/vendor-zod.ts --check` and `.claude/skills/review-marketplace/review.sh`
+check them.
+
+## Skills and Subagents
 
 A skill has one objective and a short atomic plan, and runs its steps through the `delegate.md` beside its
 `SKILL.md`: the main thread splits, decides and verifies, and the unit's `builder` agent edits and runs code.
 `npm run stamp` writes `delegate.md` into every skill and `agents/builder.md` into every unit that holds a skill,
-from `templates/`; neither is edited by hand. The skill and agent rules are in `rules.md`.
+from `templates/`; neither is edited by hand. The skill and subagent rules are in `rules.md`.
 
 ## Commit Convention
 
-Use conventional commits for automatic versioning:
+Use conventional commits for automatic versioning and the changelog:
 
-- `feat:` → minor bump
-- `fix:` → patch bump
-- `feat!:` or `BREAKING CHANGE:` → major bump
+- `feat(<plugin>):` → minor bump
+- `fix(<plugin>):` or `perf(<plugin>):` → patch bump
+- `feat(<plugin>)!:` with a `BREAKING CHANGE:` footer → major bump
+
+The scope is the plugin name, `catalog` or `template`; one commit touches one plugin. A plugin's changelog is
+`plugins/<name>/CHANGELOG.md`; the root `CHANGELOG.md` covers the component `template`, everything outside
+`plugins/`. The full standard is the `## Changelog` section of `.claude/skills/review-marketplace/rules.md`, and
+`check-commits.ts` in that folder enforces it on commits and on the pull request title.

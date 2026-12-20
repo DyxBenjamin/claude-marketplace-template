@@ -1,6 +1,6 @@
 ---
 name: new-plugin
-description: 'Creates plugins/<name>/ with plugin.json and a README, listed in marketplace.json and the release
+description: 'Creates plugins/[name]/ with plugin.json and a README, listed in marketplace.json and the release
   config, with strict validation passing.'
 when_to_use: 'Use when "nuevo plugin", "crea un plugin", "agrega un plugin al marketplace", "scaffold a plugin",
   "create a plugin". Complement of new-component: runs first, then add parts with it. Variant: new-plugin-external
@@ -14,9 +14,11 @@ Objective: `plugins/<name>/` exists, `marketplace.json` lists it, and both valid
 Claude runs the Steps as `delegate.md` says.
 
 ## Steps
-1. Settle the name: kebab-case, no spaces, `@`, `:` or `/`, not starting with `cc-plugin-` (reserved for built-in
-   mods), and unused under `plugins/` and in `.claude-plugin/marketplace.json`. The folder name equals the plugin
-   `name`, because `scripts/generate-release-config.ts` maps one to the other.
+1. Settle the name: kebab-case, no spaces, `@`, `:` or `/`, and unused under `plugins/` and in
+   `.claude-plugin/marketplace.json`. Reserved, so `validate --strict` fails them: a name starting with `claude-`,
+   `anthropic-`, `anthropics-` or `cc-plugin-` (built-in mods); the names `claude`, `anthropic`, `anthropics`,
+   `claude-code` and `claude-mods`; any name with `claude`, `anthropic` or `anthropics` as a whole word. The
+   folder name equals the plugin `name`, because `scripts/generate-release-config.ts` maps one to the other.
 2. Ask for a one-line description when `$ARGUMENTS` has none. It is what users read in `/plugin`: what the plugin
    does, in plain words.
 3. Write `plugins/<name>/.claude-plugin/plugin.json` from the template in `CLAUDE.md`, with `version` `0.1.0`,

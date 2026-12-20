@@ -1,7 +1,7 @@
 ---
 name: new-plugin-external
-description: 'Imports a plugin from another repository into plugins/<name>/, rewritten to this marketplace''s
-  rules (format, data in .claude/<plugin>/, English, native register, allowed technologies, scoped tools), with
+description: 'Imports a plugin from another repository into plugins/[name]/, rewritten to this marketplace''s
+  rules (format, data in .claude/[plugin]/, English, native register, allowed technologies, scoped tools), with
   its license kept and every check passing.'
 when_to_use: 'Use when "importa este plugin", "trae un plugin de otro repo", "adapta este plugin externo",
   "agrega un plugin externo", "import this plugin". Variant of new-plugin for a plugin whose code starts in

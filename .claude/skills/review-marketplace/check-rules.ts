@@ -13,7 +13,11 @@ import { z } from 'zod';
 import { checkAgent, checkSkillDir, loadVerbs } from './check-skills.ts';
 
 const Args = z.object({ root: z.string().default('.'), named: z.array(z.string()) });
-const PluginManifest = z.looseObject({ license: z.unknown().optional() });
+const PluginManifest = z.looseObject({
+  name: z.string().optional(),
+  license: z.unknown().optional(),
+  network: z.looseObject({ hosts: z.array(z.string()).optional() }).optional(),
+});
 const Catalog = z.looseObject({
   plugins: z.array(z.looseObject({ name: z.unknown(), source: z.unknown() })).optional(),
 });
@@ -42,17 +46,29 @@ const allowed = fs
   .filter((l) => l && !l.startsWith('#'));
 const verbs = loadVerbs(path.join(here, 'verbs.txt'));
 const SKIP_DIRS = new Set(['node_modules', '.git', 'results']);
-const CODE = /\.(sh|js|mjs|cjs|ts|tsx|mts)$/;
-const CONFIG = /\.(json|ya?ml)$/;
+const CODE = /\.(sh|js|mjs|cjs|ts|tsx|mts|go|rs|py)$/;
+const CONFIG = /\.(json|ya?ml|toml)$/;
 const PATH_CONFIGS = new Set(['hooks.json', '.mcp.json', '.lsp.json', 'monitors.json']);
-const OWNED = new Set(['skills', 'agents', 'commands', 'rules']);
+// Claude Code-owned .claude/ folders a plugin may reference; .claude/settings.json is a file, not a folder.
+const OWNED = new Set(['skills', 'agents', 'commands', 'rules', 'hooks', 'workflows', 'worktrees']);
 const SPANISH = /[áéíóúñÁÉÍÓÚÑ¿¡]/;
 const ABSOLUTE = /(^|[\s"'=(:])(\/Users\/|\/home\/|~\/|\$HOME\/)/;
 const SECOND_PERSON = /\b(you|your|yours|yourself|you're|please)\b/i;
 const SHOUTING = /\b(MUST|ALWAYS|NEVER|IMPORTANT|CRITICAL)\b/;
+// Phrases current models over-apply: they turn a hint into exhaustive or endless work.
+const OVERREACH = /\b(think hard|be thorough|keep going|loop until done|don'?t be lazy|if in doubt)\b/i;
 const READS_INPUT = /JSON\.parse|process\.argv|process\.stdin|process\.env|readFileSync/;
 const IMPORTS_ZOD = /^\s*import\s[^;]*?from\s*['"](?:zod|(?:[^'"]*\/)?vendor\/zod\.generated\.js)['"]/m;
 const MAX_SH_LINES = 5;
+const RUNTIMES: Record<string, string> = { '.go': 'Go', '.rs': 'Rust', '.py': 'Python' };
+// Outbound calls only: node:http(s) as a client (get, request), not a local server.
+const NETWORK = /\bfetch\(|\bhttps?\.(get|request)\(|import\s*\{[^}]*\b(get|request)\b[^}]*\}\s*from\s*['"]node:https?['"]|\bnet\.Dial|\breqwest\b|\burllib\.request\b|\brequests\.(get|post|put|patch|delete|head|request|Session)\b/;
+const PY_READS_INPUT = /\bjson\.loads?\(|\bsys\.stdin\b|\bsys\.argv\b|\bos\.environ\b/;
+const PEP723 = /^# \/\/\/ script\s*$[\s\S]*?^# \/\/\/\s*$/m;
+const BINARY_MAGIC = ['7f454c46', 'feedface', 'feedfacf', 'cefaedfe', 'cffaedfe', 'cafebabe'];
+const RESERVED_PLUGIN_PREFIX = /^(claude|anthropic|anthropics|cc-plugin)-/;
+const RESERVED_PLUGIN_NAMES = new Set(['claude', 'anthropic', 'anthropics', 'claude-code', 'claude-mods']);
+const RESERVED_PLUGIN_WORDS = new Set(['claude', 'anthropic', 'anthropics']);
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -77,18 +93,53 @@ function isInstruction(rel: string): boolean {
   return /^(skills|agents|output-styles)\//.test(rel) && rel.endsWith('.md') && !rel.endsWith('README.md');
 }
 
+function isBinary(file: string): boolean {
+  const fd = fs.openSync(file, 'r');
+  const head = Buffer.alloc(4);
+  const n = fs.readSync(fd, head, 0, 4, 0);
+  fs.closeSync(fd);
+  return n === 4 && BINARY_MAGIC.includes(head.toString('hex'));
+}
+
+// Boundary validation of Go, Rust and Python files, per the Technologies rules.
+function checkOtherLanguage(file: string, ext: string): void {
+  const text = fs.readFileSync(file, 'utf8');
+  if (ext === '.go' && /\bjson\.(Unmarshal|NewDecoder)\(/.test(text) && !/\.DisallowUnknownFields\(\)/.test(text)) {
+    fail('validation', file, 'decodes JSON without Decoder.DisallowUnknownFields');
+  }
+  if (ext === '.rs') {
+    const derives = [...text.matchAll(/#\[derive\([^)]*\bDeserialize\b[^)]*\)\]/g)].length;
+    const denies = [...text.matchAll(/#\[serde\([^)]*\bdeny_unknown_fields\b[^)]*\)\]/g)].length;
+    if (derives > denies) fail('validation', file, 'serde Deserialize without #[serde(deny_unknown_fields)]');
+  }
+  if (ext === '.py' && PY_READS_INPUT.test(text) && !/^# validation: manual\b/m.test(text)) {
+    const pydantic = /^\s*(from\s+pydantic\b|import\s+pydantic\b)/m.test(text);
+    if (!pydantic || !PEP723.test(text)) {
+      fail('validation', file, 'reads input without pydantic in a PEP 723 script (or a "# validation: manual" note)');
+    }
+  }
+}
+
 // Technology rules for one file of plugins/, scripts/ or .claude/skills/. Returns false when the file is skipped.
 function checkTech(file: string): boolean {
   const base = path.basename(file);
   const ext = path.extname(file);
+  const rel = path.relative(root, file).split(path.sep).join('/');
   const generated = base.includes('.generated.');
-  if (/\.(js|mjs|cjs)$/.test(file) && !file.endsWith(`vendor${path.sep}zod.generated.js`)) {
-    fail('tech', file, 'JavaScript is generated only (vendor/zod.generated.js); write TypeScript');
+  const workflow = /^plugins\/[^/]+\/workflows\/[^/]+\.js$/.test(rel);
+  if (isBinary(file)) {
+    fail('tech', file, 'committed binary; ship source that a TypeScript launcher builds');
+    return false;
+  }
+  if (/\.(js|mjs|cjs)$/.test(file) && !file.endsWith(`vendor${path.sep}zod.generated.js`) && !workflow) {
+    fail('tech', file, 'JavaScript is generated only (vendor/zod.generated.js) or a plugin workflow; write TypeScript');
   } else if (!allowed.includes(base) && !(ext && allowed.includes(ext))) {
     fail('tech', file, `file type not in allowed-ext.txt`);
     return false;
   }
   if (generated) return false;
+  if (RUNTIMES[ext] && !rel.startsWith('plugins/')) fail('tech', file, 'repository code is TypeScript');
+  if (RUNTIMES[ext]) checkOtherLanguage(file, ext);
   if (ext === '.sh') {
     const code = fs
       .readFileSync(file, 'utf8')
@@ -110,18 +161,29 @@ function checkPlugin(dir: string): void {
   const pj = PluginManifest.parse(JSON.parse(fs.readFileSync(manifest, 'utf8')));
   if (fs.existsSync(path.join(dir, 'commands'))) fail('format', path.join(dir, 'commands'), 'entry points are skills');
   if (fs.existsSync(path.join(dir, 'LICENSE')) && !pj.license) fail('license', manifest, 'LICENSE with no license field');
+  const words = name.split('-');
+  if (RESERVED_PLUGIN_PREFIX.test(name) || RESERVED_PLUGIN_NAMES.has(name) || words.some((w) => RESERVED_PLUGIN_WORDS.has(w))) {
+    fail('format', manifest, `plugin name "${name}" is reserved`);
+  }
+  const readmePath = path.join(dir, 'README.md');
+  const readme = fs.existsSync(readmePath) ? fs.readFileSync(readmePath, 'utf8') : '';
+  const runtime = readme.match(/^## Runtime\s*\n([\s\S]*?)(?=^## |(?![\s\S]))/m)?.[1] ?? null;
+  const languages = new Set<string>();
+  let network = false;
 
   for (const file of walk(dir)) {
     const rel = path.relative(dir, file);
     const base = path.basename(file);
     const ext = path.extname(file);
     if (!checkTech(file)) continue;
-    if (!/\.(md|json|ya?ml|txt|sh|js|mjs|cjs|ts|tsx|mts)$/.test(file)) continue;
+    if (RUNTIMES[ext]) languages.add(RUNTIMES[ext]);
+    if (!/\.(md|json|ya?ml|toml|txt|sh|js|mjs|cjs|ts|tsx|mts|go|rs|py)$/.test(file)) continue;
     const text = fs.readFileSync(file, 'utf8');
     const isMd = ext === '.md';
     const { front, body } = isMd ? splitMarkdown(text) : { front: '', body: text };
 
     if (SPANISH.test(body)) fail('language', file, 'non-English text outside frontmatter');
+    if (CODE.test(file) && !/\.(test|d)\.ts$/.test(base) && !base.includes('.generated.') && NETWORK.test(text)) network = true;
     if ((CODE.test(file) || CONFIG.test(file)) && ABSOLUTE.test(text)) fail('path', file, 'absolute path');
     if (PATH_CONFIGS.has(base) && text.includes('../')) fail('path', file, '"../" path; use ${CLAUDE_PLUGIN_ROOT}');
     for (const [, folder] of text.matchAll(/\.claude\/([A-Za-z0-9_-]+)\//g)) {
@@ -134,11 +196,23 @@ function checkPlugin(dir: string): void {
       if (you) fail('tone', file, `second person or "please": ${you.trim().slice(0, 80)}`);
       const loud = lines.find((l) => SHOUTING.test(l));
       if (loud) fail('tone', file, `all-caps urgency: ${loud.trim().slice(0, 80)}`);
+      const over = lines.find((l) => OVERREACH.test(l));
+      if (over) fail('tone', file, `over-applied phrase; state the wanted behavior: ${over.trim().slice(0, 80)}`);
     }
-    if (isMd && /^agents\//.test(rel)) checkAgent(file, fail);
+    if (isMd && /^agents\//.test(rel)) checkAgent(file, fail, true);
     const grant = front.match(/^allowed-tools:\s*(.*)$/m);
     if (grant && /(^|[\s,'"[])(Bash|\*)(?=$|[\s,'"\]])/.test(grant[1])) fail('tools', file, 'unscoped allowed-tools grant');
     if (base === 'hooks.json') checkHooks(file, text);
+  }
+  for (const language of languages) {
+    if (runtime === null || !new RegExp(`\\b${language}\\b`).test(runtime)) {
+      fail('runtime', readmePath, `${language} code with no "## Runtime" section naming ${language}`);
+    }
+  }
+  if (network) {
+    const hosts = pj.network?.hosts ?? [];
+    if (!hosts.length) fail('network', manifest, 'code makes network calls; declare network.hosts');
+    for (const host of hosts) if (!readme.includes(host)) fail('network', readmePath, `does not name the service ${host}`);
   }
   checkSkills(path.join(dir, 'skills'));
 }

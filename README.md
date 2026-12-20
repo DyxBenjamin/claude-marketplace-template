@@ -23,6 +23,9 @@ Once your repository is public:
 /plugin install base-plugin@my-marketplace
 ```
 
+The one-step form is `/plugin install base-plugin --marketplace
+CHANGE_ME_USERNAME/CHANGE_ME_REPO` (Claude Code v2.1.275+).
+
 `base-plugin@my-marketplace` is `<plugin-name>@<marketplace-name>`. The
 marketplace name is the `name` field in `.claude-plugin/marketplace.json`.
 
@@ -75,13 +78,13 @@ beside the spinner, and answers `/tally`:
 
 ```sh
 claude --plugin-dir ./plugins/example-mod   # hot-reloads on save
-cd plugins/example-mod && claude plugin test # runs *.test.ts offline
+cd plugins/example-mod && claude plugin test # runs *.test.ts(x) offline
 ```
 
 Mods run with the user's permissions and are not sandboxed. `claude plugin
 validate` lists the events a mod handles and the calls it makes; review that
 output before publishing one. CI runs `claude plugin test` for every plugin that
-has `*.test.ts` files. See the
+has `*.test.ts` or `*.test.tsx` files. See the
 [mods overview](https://code.claude.com/docs/en/plugins/mods/overview).
 
 ### Evals
@@ -125,9 +128,14 @@ Commits reaching `main` drive versioning via
 
 | Prefix | Bump | Example |
 | --- | --- | --- |
-| `fix:` | patch (0.1.0 → 0.1.1) | `fix: correct regex in guard` |
-| `feat:` | minor (0.1.0 → 0.2.0) | `feat: add new hook` |
-| `feat!:` or `BREAKING CHANGE:` | major (0.1.0 → 1.0.0) | `feat!: redesign hook API` |
+| `fix(<plugin>):` | patch (0.1.0 → 0.1.1) | `fix(base-plugin): correct regex in guard` |
+| `feat(<plugin>):` | minor (0.1.0 → 0.2.0) | `feat(base-plugin): add new hook` |
+| `feat(<plugin>)!:` and a `BREAKING CHANGE:` footer | major (0.1.0 → 1.0.0) | `feat(base-plugin)!: redesign hook API` |
+
+The scope is the plugin name, `catalog` or `template`, and a commit touches one plugin. The subject reads as a
+changelog line: imperative, lowercase first letter, no trailing period, at most 72 characters. The standard is the
+`## Changelog` section of `.claude/skills/review-marketplace/rules.md`; `check-commits.ts` enforces it on commits
+and on the pull request title in the Validate workflow.
 
 On a commit to `main`, CI syncs `marketplace.json` and opens a release PR.
 Merging that PR publishes a tagged GitHub Release, bumps the version, and writes
@@ -138,14 +146,16 @@ A small CI script (`scripts/generate-release-config.ts`) discovers plugins under
 from each `plugin.json` on every push.
 
 A plugin's version lives only in its `plugin.json`. Marketplace entries carry no
-`version`: Claude Code reads it from `plugin.json`, and declaring it in both
-places makes `claude plugin validate` warn.
+`version`: Claude Code reads it from `plugin.json`, and `claude plugin validate` warns
+when an entry's `version` disagrees with the plugin's own manifest. Release tags
+are `<plugin>--v<version>`.
 
 These files are updated automatically:
 
 - `plugins/<name>/.claude-plugin/plugin.json` — plugin version
 - `.claude-plugin/marketplace.json` — new plugin entries, descriptions, keywords
-- `plugins/<name>/CHANGELOG.md` — changelog
+- `plugins/<name>/CHANGELOG.md` — changelog of a plugin
+- `CHANGELOG.md` — changelog of the component `template`: everything outside `plugins/`
 
 Two caveats when merging:
 
@@ -162,10 +172,11 @@ syncs `marketplace.json` and the Release Please config; version bumps are handle
 by Release Please.
 
 A plugin can contain more than the examples here — subagents (`agents/`), MCP
-servers (`.mcp.json`), LSP servers (`.lsp.json`), background monitors, output
-styles, and more. See [`CLAUDE.md`](CLAUDE.md) for the full
-component map, or the
-[Plugins reference](https://code.claude.com/docs/en/plugins-reference).
+servers (`.mcp.json`), LSP servers (`.lsp.json`), workflows (`workflows/`),
+background monitors, output styles, and more. See [`CLAUDE.md`](CLAUDE.md) for
+the full component map, the
+[Plugin components](https://code.claude.com/docs/en/plugins/components) page, or
+the [manifest reference](https://code.claude.com/docs/en/plugins/manifest-reference).
 
 ## Layout
 
