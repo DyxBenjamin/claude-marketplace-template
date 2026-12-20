@@ -1,0 +1,336 @@
+{
+  "facts": [
+    {
+      "id": "plugin-name-only-required",
+      "area": "plugins",
+      "statement": "name is the only required plugin.json key; validate warns on a missing version, description or author, and --strict turns warnings into failures.",
+      "source": "https://code.claude.com/docs/en/plugins/manifest-reference",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "plugin-reserved-prefixes",
+      "area": "plugins",
+      "statement": "A plugin name starting with claude-, anthropic-, anthropics- or cc-plugin- is a validation error.",
+      "source": "https://code.claude.com/docs/en/plugins/manifest-reference",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "plugin-path-variables",
+      "area": "plugins",
+      "statement": "Plugins reference CLAUDE_PLUGIN_ROOT, CLAUDE_PLUGIN_DATA and CLAUDE_PROJECT_DIR, which are substituted in skill and agent bodies but absent from the Bash tool environment.",
+      "source": "https://code.claude.com/docs/en/plugins/manifest-reference",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "plugin-experimental-keys",
+      "area": "plugins",
+      "statement": "themes, monitors and evals live under the experimental manifest key; top-level themes or monitors load with a validate warning.",
+      "source": "https://code.claude.com/docs/en/plugins/manifest-reference",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "marketplace-required-fields",
+      "area": "marketplace",
+      "statement": "marketplace.json requires name, owner and plugins; a plugin entry requires name and source.",
+      "source": "https://code.claude.com/docs/en/plugins/marketplace-reference",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "release-tag-format",
+      "area": "marketplace",
+      "statement": "Dependency version ranges resolve against git tags named <plugin>--v<version>, held by the marketplace repository for relative-path plugins.",
+      "source": "https://code.claude.com/docs/en/plugins/dependencies",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "renames-map",
+      "area": "marketplace",
+      "statement": "renames maps a former plugin name to its current name, or to null for a removed plugin, and is kept append-only.",
+      "source": "https://code.claude.com/docs/en/plugins/marketplace-reference",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "one-step-install",
+      "area": "marketplace",
+      "statement": "claude plugin install <plugin> --marketplace <source> adds the marketplace and installs the plugin in one command.",
+      "source": "https://code.claude.com/docs/en/plugins/cli-reference",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "skill-listing-cap",
+      "area": "skills",
+      "statement": "description plus when_to_use is truncated at 1,536 characters per skill, and the whole listing has a budget of 1% of the context window.",
+      "source": "https://code.claude.com/docs/en/skills",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "skill-unknown-fields",
+      "area": "skills",
+      "statement": "Claude Code ignores an unrecognized skill frontmatter field without reporting an error.",
+      "source": "https://code.claude.com/docs/en/skills",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "skill-allowed-tools-syntax",
+      "area": "skills",
+      "statement": "allowed-tools Bash rules are written with a space wildcard, such as Bash(git status *).",
+      "source": "https://code.claude.com/docs/en/skills",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "skill-angle-brackets",
+      "area": "skills",
+      "statement": "The characters < and > in description and when_to_use display as &lt; and &gt; in the skill listing.",
+      "source": "https://code.claude.com/docs/en/skills",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "subagent-model-values",
+      "area": "agents",
+      "statement": "The subagent model field accepts sonnet, opus, haiku, fable, a full model ID or inherit; effort accepts low, medium, high, xhigh and max.",
+      "source": "https://code.claude.com/docs/en/sub-agents",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "plugin-agent-ignored-fields",
+      "area": "agents",
+      "statement": "Plugin subagents ignore the permissionMode, hooks, mcpServers and initialPrompt frontmatter fields.",
+      "source": "https://code.claude.com/docs/en/plugins/components",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "plugin-workflows",
+      "area": "agents",
+      "statement": "A plugin ships dynamic workflows as .js scripts in workflows/ at the plugin root, run as /<plugin>:<name>.",
+      "source": "https://code.claude.com/docs/en/workflows",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "subagent-background",
+      "area": "agents",
+      "statement": "A subagent spawned from the main conversation starts in the background and its report arrives in a completion notification.",
+      "source": "https://code.claude.com/docs/en/sub-agents",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "hook-matcher-syntax",
+      "area": "hooks",
+      "statement": "A matcher of letters, digits, _, -, spaces, commas and | is an exact list; any other character makes it an unanchored JavaScript regex.",
+      "source": "https://code.claude.com/docs/en/hooks",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "hook-mcp-matcher",
+      "area": "hooks",
+      "statement": "An MCP server matcher needs a .* suffix, because a bare server name is compared as an exact string and matches no tool.",
+      "source": "https://code.claude.com/docs/en/hooks",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "hooks-file-wrapper",
+      "area": "hooks",
+      "statement": "hooks/hooks.json wraps the event map in a top-level hooks key, and a file without the wrapper fails to load.",
+      "source": "https://code.claude.com/docs/en/plugins/manifest-reference",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "mcp-plugin-locations",
+      "area": "servers",
+      "statement": "Plugins define MCP servers in .mcp.json at the plugin root or inline in plugin.json, registered as plugin:<plugin>:<server>.",
+      "source": "https://code.claude.com/docs/en/mcp",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "mcp-url-needs-type",
+      "area": "servers",
+      "statement": "A .mcp.json entry with a url and no type is a configuration error, because an entry with no type is read as stdio.",
+      "source": "https://code.claude.com/docs/en/mcp",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "channel-capability",
+      "area": "servers",
+      "statement": "A channel is a plugin MCP server that declares the experimental claude/channel capability and emits notifications/claude/channel events.",
+      "source": "https://code.claude.com/docs/en/channels-reference",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "mod-register",
+      "area": "mods",
+      "statement": "A mod lists one hooks module under modules in hooks/hooks.json, and the module exports register(on, options).",
+      "source": "https://code.claude.com/docs/en/plugins/mods/reference",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "mod-tests",
+      "area": "mods",
+      "statement": "claude plugin test runs files ending in .test.ts or .test.tsx with no session, sign-in or network.",
+      "source": "https://code.claude.com/docs/en/plugins/mods/test",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "mod-types-interactive",
+      "area": "mods",
+      "statement": "Claude Code writes a mod declaration files to .claude-plugin/types/ when it loads the mod with --plugin-dir in an interactive session.",
+      "source": "https://code.claude.com/docs/en/plugins/mods/create",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "output-style-fields",
+      "area": "presentation",
+      "statement": "Output style frontmatter fields are all optional; force-for-plugin applies a plugin style whenever the plugin is enabled.",
+      "source": "https://code.claude.com/docs/en/output-styles",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "monitor-when",
+      "area": "presentation",
+      "statement": "A monitor entry requires name, command and description, and when is always or on-skill-invoke:<skill>.",
+      "source": "https://code.claude.com/docs/en/plugins/manifest-reference",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "eval-run-error",
+      "area": "evals",
+      "statement": "Each case run error is at cases[].arms.with[].error, and partial is true with partialReason when the suite did not finish.",
+      "source": "https://code.claude.com/docs/en/plugin-evals",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "eval-exit-codes",
+      "area": "evals",
+      "statement": "claude plugin eval exits 0 when every case meets --threshold, 1 when the suite fails and 2 on a partial run.",
+      "source": "https://code.claude.com/docs/en/plugin-evals",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "eval-skill-grader-indicator",
+      "area": "evals",
+      "statement": "In a two-arm run every tool_used grader whose tool is Skill is excluded from the score and reported as an indicator.",
+      "source": "https://code.claude.com/docs/en/plugin-evals",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "eval-min-version",
+      "area": "evals",
+      "statement": "Plugin evals require Claude Code v2.1.269 or later.",
+      "source": "https://code.claude.com/docs/en/plugin-evals",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "current-model-ids",
+      "area": "models",
+      "statement": "The current Claude API lineup is claude-fable-5-2, claude-opus-5-5, claude-sonnet-5-5 and claude-haiku-5-5.",
+      "source": "https://platform.claude.com/docs/en/models/overview",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "cc-default-effort",
+      "area": "models",
+      "statement": "In Claude Code, Fable 5.2, Opus 5.5, Sonnet 5.5 and Haiku 5.5 default to medium effort.",
+      "source": "https://code.claude.com/docs/en/model-config",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "alias-provider-resolution",
+      "area": "models",
+      "statement": "On the Anthropic API opus, sonnet and haiku resolve to Opus 5.5, Sonnet 5.5 and Haiku 5.5; on Bedrock haiku resolves to Haiku 4.5.",
+      "source": "https://code.claude.com/docs/en/model-config",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "fable-escalation",
+      "area": "models",
+      "statement": "When Opus at xhigh or max effort still falls short on demanding reasoning or long-horizon agentic work, the next step is Fable 5.2.",
+      "source": "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "claude-dir-entries",
+      "area": "settings",
+      "statement": "Claude Code reads CLAUDE.md, settings.json, hooks, skills, commands, subagents, workflows, rules and auto memory from the .claude directory.",
+      "source": "https://code.claude.com/docs/en/claude-directory",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "tool-names-exact",
+      "area": "settings",
+      "statement": "Tool names are the exact strings used in permission rules, subagent tool lists and hook matchers.",
+      "source": "https://code.claude.com/docs/en/tools-reference",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "validate-strict",
+      "area": "cli",
+      "statement": "claude plugin validate --strict fails the run with exit code 1 on warnings such as an unknown manifest field.",
+      "source": "https://code.claude.com/docs/en/plugins/publish",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "frontmatter-64kb",
+      "area": "cli",
+      "statement": "Skills, commands and agents from a project or plugin do not load when their frontmatter is over 64 KB.",
+      "source": "https://code.claude.com/docs/en/changelog",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "no-all-caps",
+      "area": "prompting",
+      "statement": "Current models follow plainly worded instructions, and IMPORTANT or all-caps emphasis makes them over-apply the rule.",
+      "source": "https://code.claude.com/docs/en/best-practices",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "instructions-only-unfindable",
+      "area": "prompting",
+      "statement": "Skills and CLAUDE.md hold only what Claude cannot find by reading the repository.",
+      "source": "https://code.claude.com/docs/en/best-practices",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "subagents-when-warranted",
+      "area": "prompting",
+      "statement": "Subagents fit parallel, isolated-context or independent work; simple, sequential and single-file work is done directly.",
+      "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "per-model-prompting-page",
+      "area": "prompting",
+      "statement": "Each current model has its own prompting page, read before the general techniques.",
+      "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "term-subagent",
+      "area": "naming",
+      "statement": "The official term for a specialized assistant in its own context window is subagent.",
+      "source": "https://code.claude.com/docs/en/glossary",
+      "verified": "2026-12-19"
+    },
+    {
+      "id": "term-skills-over-commands",
+      "area": "naming",
+      "statement": "Skills are the recommended successor to custom commands, and .claude/commands/ files keep working.",
+      "source": "https://code.claude.com/docs/en/glossary",
+      "verified": "2026-12-19"
+    }
+  ],
+  "deferred": [
+    {
+      "id": "ci-native-install",
+      "area": "cli",
+      "change": "Install the CLI in validate.yml and evals.yml with the native installer (claude install) instead of npm.",
+      "reason": "The docs document the native binary but do not contradict the npm package; kept until a page deprecates npm.",
+      "since": "2026-12-19"
+    }
+  ],
+  "syncs": [
+    {
+      "date": "2026-12-19",
+      "model": "claude-opus-5-5",
+      "claudeCode": "2.1.353",
+      "summary": "First sync: 14 areas researched; specs gain workflows, channels, themes and bin; skill and rule checks enforce frontmatter keys, reserved names and register; delegation tiers follow the 5.5 lineup with an opt-in Fable tier; release tags use <plugin>--v<version>; languages are TS first, then Go, Rust, Python."
+    }
+  ]
+}

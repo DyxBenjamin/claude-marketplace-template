@@ -1,0 +1,572 @@
+{
+  "index": "https://code.claude.com/docs/llms.txt",
+  "areas": [
+    {
+      "id": "plugins",
+      "extract": "plugin layout, plugin.json fields and schema URL, component discovery, path variables, loading, dependencies, security limits, plugin CLI commands and flags",
+      "sources": [
+        "https://code.claude.com/docs/en/plugins/overview",
+        "https://code.claude.com/docs/en/plugins/create",
+        "https://code.claude.com/docs/en/plugins/components",
+        "https://code.claude.com/docs/en/plugins/manifest-reference",
+        "https://code.claude.com/docs/en/plugins/loading",
+        "https://code.claude.com/docs/en/plugins/dependencies",
+        "https://code.claude.com/docs/en/plugins/security",
+        "https://code.claude.com/docs/en/plugins/troubleshooting",
+        "https://code.claude.com/docs/en/plugins/cli-reference",
+        "https://code.claude.com/docs/en/plugins/cli-hints",
+        "https://code.claude.com/docs/en/plugins/relevance",
+        "https://www.schemastore.org/claude-code-plugin-manifest.json"
+      ],
+      "files": [
+        "CLAUDE.md",
+        "README.md",
+        ".claude/skills/new-component/components.md",
+        ".claude/skills/new-plugin/SKILL.md",
+        ".claude/skills/review-marketplace/rules.md",
+        "plugins/base-plugin/.claude-plugin/plugin.json"
+      ]
+    },
+    {
+      "id": "marketplace",
+      "extract": "marketplace.json fields and schema URL, plugin source kinds, versioning, hosting, publishing, install and org distribution",
+      "sources": [
+        "https://code.claude.com/docs/en/plugins/create-marketplace",
+        "https://code.claude.com/docs/en/plugins/marketplace-reference",
+        "https://code.claude.com/docs/en/plugins/host-marketplace",
+        "https://code.claude.com/docs/en/plugins/publish",
+        "https://code.claude.com/docs/en/plugins/install",
+        "https://code.claude.com/docs/en/plugins/org",
+        "https://code.claude.com/docs/en/plugins/anthropic-marketplaces",
+        "https://www.schemastore.org/claude-code-marketplace.json"
+      ],
+      "files": [
+        ".claude-plugin/marketplace.json",
+        "scripts/generate-release-config.ts",
+        ".claude/skills/new-marketplace/SKILL.md",
+        ".claude/skills/new-plugin-external/SKILL.md",
+        ".claude/skills/ship-plugin/SKILL.md",
+        ".github/workflows/release.yml"
+      ]
+    },
+    {
+      "id": "skills",
+      "extract": "SKILL.md frontmatter fields, name and description limits, listing truncation, invocation, arguments, supporting files, allowed-tools syntax, commands versus skills, Agent Skills authoring guidance",
+      "sources": [
+        "https://code.claude.com/docs/en/skills",
+        "https://code.claude.com/docs/en/commands",
+        "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices",
+        "https://code.claude.com/docs/en/large-codebases"
+      ],
+      "files": [
+        ".claude/skills/new-component/components.md",
+        ".claude/skills/review-marketplace/rules.md",
+        ".claude/skills/review-marketplace/check-skills.ts",
+        ".claude/skills/review-marketplace/verbs.txt",
+        "templates/delegate.md"
+      ]
+    },
+    {
+      "id": "agents",
+      "extract": "subagent file format, frontmatter fields and which ones plugins ignore, model and effort values, tools syntax, built-in agent types, agent teams and views",
+      "sources": [
+        "https://code.claude.com/docs/en/sub-agents",
+        "https://code.claude.com/docs/en/agents",
+        "https://code.claude.com/docs/en/agent-teams",
+        "https://code.claude.com/docs/en/agent-view",
+        "https://code.claude.com/docs/en/workflows",
+        "https://code.claude.com/docs/en/worktrees"
+      ],
+      "files": [
+        "templates/builder.md",
+        "templates/delegate.md",
+        ".claude/skills/new-component/components.md",
+        ".claude/skills/review-marketplace/check-skills.ts",
+        ".claude/skills/review-marketplace/rules.md"
+      ]
+    },
+    {
+      "id": "hooks",
+      "extract": "hook events, hooks.json shape, matcher syntax, hook types, input and output JSON, exit codes, environment variables available to hooks",
+      "sources": [
+        "https://code.claude.com/docs/en/hooks",
+        "https://code.claude.com/docs/en/hooks-guide"
+      ],
+      "files": [
+        ".claude/skills/new-component/components.md",
+        ".claude/skills/review-marketplace/rules.md",
+        "plugins/base-plugin/hooks"
+      ]
+    },
+    {
+      "id": "servers",
+      "extract": "MCP server config in plugins (.mcp.json), transports, variables, LSP server config (.lsp.json) and code intelligence fields",
+      "sources": [
+        "https://code.claude.com/docs/en/mcp",
+        "https://code.claude.com/docs/en/plugins/code-intelligence",
+        "https://code.claude.com/docs/en/channels",
+        "https://code.claude.com/docs/en/channels-reference"
+      ],
+      "files": [
+        ".claude/skills/new-component/components.md"
+      ]
+    },
+    {
+      "id": "mods",
+      "extract": "mod module shape, register signature, events, interface surfaces (panes, bands, commands), API, tests run by claude plugin test, admin controls",
+      "sources": [
+        "https://code.claude.com/docs/en/plugins/mods/overview",
+        "https://code.claude.com/docs/en/plugins/mods/create",
+        "https://code.claude.com/docs/en/plugins/mods/api",
+        "https://code.claude.com/docs/en/plugins/mods/events",
+        "https://code.claude.com/docs/en/plugins/mods/interface",
+        "https://code.claude.com/docs/en/plugins/mods/reference",
+        "https://code.claude.com/docs/en/plugins/mods/test",
+        "https://code.claude.com/docs/en/plugins/mods/troubleshoot",
+        "https://code.claude.com/docs/en/plugins/mods/admin",
+        "https://code.claude.com/docs/en/plugins/mods/gallery"
+      ],
+      "files": [
+        ".claude/skills/new-component/mod.md",
+        "plugins/example-mod"
+      ]
+    },
+    {
+      "id": "presentation",
+      "extract": "output style files and frontmatter, themes, status line config, monitors and their file format",
+      "sources": [
+        "https://code.claude.com/docs/en/output-styles",
+        "https://code.claude.com/docs/en/statusline"
+      ],
+      "files": [
+        ".claude/skills/new-component/components.md"
+      ]
+    },
+    {
+      "id": "evals",
+      "extract": "claude plugin eval case layout, prompt.md frontmatter, grader types and fields, CLI flags, JSON report fields, CI usage, plugin measurement",
+      "sources": [
+        "https://code.claude.com/docs/en/plugin-evals",
+        "https://code.claude.com/docs/en/plugins/measure"
+      ],
+      "files": [
+        ".claude/skills/new-eval/SKILL.md",
+        ".github/workflows/evals.yml",
+        "plugins/base-plugin/evals"
+      ]
+    },
+    {
+      "id": "models",
+      "extract": "current model IDs, aliases accepted by model fields, effort levels, fast mode, which model fits which task class, the running model's overview page at https://platform.claude.com/docs/en/models/<family-version>/overview",
+      "sources": [
+        "https://code.claude.com/docs/en/model-config",
+        "https://code.claude.com/docs/en/fast-mode",
+        "https://platform.claude.com/docs/en/models/overview",
+        "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model",
+        "https://code.claude.com/docs/en/advisor"
+      ],
+      "files": [
+        "templates/delegate.md",
+        "templates/builder.md",
+        ".github/workflows/evals.yml",
+        ".claude/skills/new-component/components.md"
+      ]
+    },
+    {
+      "id": "settings",
+      "extract": "settings files and keys a plugin can ship, permission rule syntax, permission modes, tool names, environment variables, the .claude directory layout, memory and CLAUDE.md loading",
+      "sources": [
+        "https://code.claude.com/docs/en/settings",
+        "https://code.claude.com/docs/en/settings-reference",
+        "https://code.claude.com/docs/en/permissions",
+        "https://code.claude.com/docs/en/permission-modes",
+        "https://code.claude.com/docs/en/tools-reference",
+        "https://code.claude.com/docs/en/env-vars",
+        "https://code.claude.com/docs/en/claude-directory",
+        "https://code.claude.com/docs/en/memory"
+      ],
+      "files": [
+        "CLAUDE.md",
+        ".claude/skills/review-marketplace/rules.md",
+        ".claude/skills/new-component/components.md",
+        ".gitignore"
+      ]
+    },
+    {
+      "id": "cli",
+      "extract": "CLI commands and flags the scripts and workflows call, headless mode, GitHub Actions usage, changes in the changelog since the last sync's Claude Code version",
+      "sources": [
+        "https://code.claude.com/docs/en/cli-reference",
+        "https://code.claude.com/docs/en/headless",
+        "https://code.claude.com/docs/en/github-actions",
+        "https://code.claude.com/docs/en/changelog"
+      ],
+      "files": [
+        ".claude/skills/review-marketplace/review.ts",
+        ".github/workflows/validate.yml",
+        ".github/workflows/evals.yml",
+        ".github/workflows/release.yml"
+      ]
+    },
+    {
+      "id": "prompting",
+      "extract": "prompting guidance for the current models that applies to skills, agents and templates: register, emphasis, structure, context use, tool use, delegation to subagents",
+      "sources": [
+        "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices",
+        "https://code.claude.com/docs/en/best-practices",
+        "https://code.claude.com/docs/en/context-window",
+        "https://code.claude.com/docs/en/prompt-caching"
+      ],
+      "files": [
+        ".claude/skills/review-marketplace/rules.md",
+        "templates/delegate.md",
+        "templates/builder.md",
+        ".claude/skills/sync-standards/improve.md"
+      ]
+    },
+    {
+      "id": "naming",
+      "extract": "official names of features, components and concepts, so the template's docs use the current terms",
+      "sources": [
+        "https://code.claude.com/docs/en/glossary",
+        "https://code.claude.com/docs/en/features-overview",
+        "https://code.claude.com/docs/en/how-claude-code-works"
+      ],
+      "files": [
+        "README.md",
+        "CLAUDE.md",
+        ".claude/skills/new-component/components.md"
+      ]
+    }
+  ],
+  "outOfScope": [
+    {
+      "page": "agent-sdk/*",
+      "reason": "Agent SDK programs, not plugins"
+    },
+    {
+      "page": "desktop*",
+      "reason": "desktop app setup"
+    },
+    {
+      "page": "self-hosted-*",
+      "reason": "self-hosted deployments"
+    },
+    {
+      "page": "vs-code*",
+      "reason": "IDE setup"
+    },
+    {
+      "page": "jetbrains",
+      "reason": "IDE setup"
+    },
+    {
+      "page": "llm-gateway*",
+      "reason": "gateway deployment"
+    },
+    {
+      "page": "claude-apps-gateway*",
+      "reason": "gateway deployment"
+    },
+    {
+      "page": "gateways",
+      "reason": "gateway deployment"
+    },
+    {
+      "page": "approvals*",
+      "reason": "Claude Approvals for GitHub, not plugins"
+    },
+    {
+      "page": "code-review*",
+      "reason": "Code Review product, not plugins"
+    },
+    {
+      "page": "pr-steward*",
+      "reason": "PR Steward product, not plugins"
+    },
+    {
+      "page": "ship-command*",
+      "reason": "the /ship command, not plugins"
+    },
+    {
+      "page": "sandbox*",
+      "reason": "sandbox setup"
+    },
+    {
+      "page": "amazon-bedrock",
+      "reason": "cloud provider setup"
+    },
+    {
+      "page": "google-vertex-ai",
+      "reason": "cloud provider setup"
+    },
+    {
+      "page": "microsoft-foundry",
+      "reason": "cloud provider setup"
+    },
+    {
+      "page": "claude-models-on-google-cloud*",
+      "reason": "cloud provider setup"
+    },
+    {
+      "page": "claude-platform-on-aws",
+      "reason": "cloud provider setup"
+    },
+    {
+      "page": "github-actions-cloud-providers",
+      "reason": "cloud provider setup"
+    },
+    {
+      "page": "github-enterprise-server",
+      "reason": "enterprise hosting"
+    },
+    {
+      "page": "gitlab-ci-cd",
+      "reason": "CI on GitLab; this template runs on GitHub"
+    },
+    {
+      "page": "accessibility",
+      "reason": "client usage"
+    },
+    {
+      "page": "admin-setup",
+      "reason": "organization administration"
+    },
+    {
+      "page": "analytics",
+      "reason": "organization administration"
+    },
+    {
+      "page": "monitoring-usage",
+      "reason": "organization administration"
+    },
+    {
+      "page": "managed-*",
+      "reason": "organization administration"
+    },
+    {
+      "page": "server-managed-settings",
+      "reason": "organization administration"
+    },
+    {
+      "page": "corporate-launcher",
+      "reason": "organization administration"
+    },
+    {
+      "page": "champion-kit",
+      "reason": "adoption material"
+    },
+    {
+      "page": "authentication",
+      "reason": "account setup"
+    },
+    {
+      "page": "auto-mode-*",
+      "reason": "client permission mode setup"
+    },
+    {
+      "page": "hipaa-setup",
+      "reason": "compliance setup"
+    },
+    {
+      "page": "zero-data-retention",
+      "reason": "compliance setup"
+    },
+    {
+      "page": "legal-and-compliance",
+      "reason": "compliance"
+    },
+    {
+      "page": "data-usage",
+      "reason": "compliance"
+    },
+    {
+      "page": "security",
+      "reason": "product security policy"
+    },
+    {
+      "page": "claude-security",
+      "reason": "product security policy"
+    },
+    {
+      "page": "network-config",
+      "reason": "client network setup"
+    },
+    {
+      "page": "setup",
+      "reason": "client installation"
+    },
+    {
+      "page": "troubleshoot-install",
+      "reason": "client installation"
+    },
+    {
+      "page": "quickstart",
+      "reason": "client onboarding"
+    },
+    {
+      "page": "web-quickstart",
+      "reason": "client onboarding"
+    },
+    {
+      "page": "mcp-quickstart",
+      "reason": "client onboarding"
+    },
+    {
+      "page": "overview",
+      "reason": "product overview"
+    },
+    {
+      "page": "platforms",
+      "reason": "client availability"
+    },
+    {
+      "page": "feature-availability",
+      "reason": "client availability"
+    },
+    {
+      "page": "mobile",
+      "reason": "client usage"
+    },
+    {
+      "page": "chrome",
+      "reason": "client integration"
+    },
+    {
+      "page": "computer-use",
+      "reason": "client integration"
+    },
+    {
+      "page": "voice-dictation",
+      "reason": "client usage"
+    },
+    {
+      "page": "fullscreen",
+      "reason": "client usage"
+    },
+    {
+      "page": "terminal-config",
+      "reason": "client usage"
+    },
+    {
+      "page": "keybindings",
+      "reason": "client usage"
+    },
+    {
+      "page": "interactive-mode",
+      "reason": "client usage"
+    },
+    {
+      "page": "deep-links",
+      "reason": "client usage"
+    },
+    {
+      "page": "devcontainer",
+      "reason": "client environment"
+    },
+    {
+      "page": "cloud-environments",
+      "reason": "client environment"
+    },
+    {
+      "page": "claude-code-on-the-web",
+      "reason": "client surface"
+    },
+    {
+      "page": "remote-control",
+      "reason": "client surface"
+    },
+    {
+      "page": "share-sessions",
+      "reason": "client usage"
+    },
+    {
+      "page": "sessions",
+      "reason": "client usage"
+    },
+    {
+      "page": "checkpointing",
+      "reason": "client usage"
+    },
+    {
+      "page": "costs",
+      "reason": "billing"
+    },
+    {
+      "page": "troubleshooting",
+      "reason": "client troubleshooting"
+    },
+    {
+      "page": "errors",
+      "reason": "client troubleshooting"
+    },
+    {
+      "page": "debug-your-config",
+      "reason": "client troubleshooting"
+    },
+    {
+      "page": "third-party-integrations",
+      "reason": "enterprise deployment"
+    },
+    {
+      "page": "claude-tag",
+      "reason": "Claude in Slack, not plugins"
+    },
+    {
+      "page": "claude-ship",
+      "reason": "GitHub PR products, not plugins"
+    },
+    {
+      "page": "ultrareview",
+      "reason": "review product, not plugins"
+    },
+    {
+      "page": "eval-builder",
+      "reason": "code review evals, not plugin evals"
+    },
+    {
+      "page": "common-workflows",
+      "reason": "client usage guide"
+    },
+    {
+      "page": "prompt-library",
+      "reason": "user prompts, not plugin content"
+    },
+    {
+      "page": "settings-example",
+      "reason": "covered by settings-reference"
+    },
+    {
+      "page": "code-mode",
+      "reason": "experimental client feature"
+    },
+    {
+      "page": "goal",
+      "reason": "client usage"
+    },
+    {
+      "page": "scheduled-tasks",
+      "reason": "client automation"
+    },
+    {
+      "page": "routines",
+      "reason": "cloud automation"
+    },
+    {
+      "page": "cross-session-messaging",
+      "reason": "client usage"
+    },
+    {
+      "page": "artifacts",
+      "reason": "client surface"
+    },
+    {
+      "page": "claude-projects",
+      "reason": "cloud orchestration"
+    },
+    {
+      "page": "security-guidance",
+      "reason": "docs of one Anthropic plugin"
+    }
+  ]
+}
