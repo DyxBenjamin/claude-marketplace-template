@@ -15,8 +15,14 @@
  *
  * This script:
  *   1. Scans plugins/ directory for plugin folders
- *   2. Syncs marketplace.json with discovered plugins
- *   3. Generates release-please-config.json and manifest
+ *   2. Syncs marketplace.json with discovered plugins; an entry whose plugin folder is gone is
+ *      removed and recorded in the top-level `renames` map as `"<name>": null` (append-only)
+ *   3. Generates release-please-config.json and manifest, with tags shaped `<plugin>--v<version>`, plus the
+ *      root package `.` (everything outside plugins/), tagged `<ROOT_COMPONENT>--v<version>`
+ *   4. Prints one line of catalog changes, `catalog: added a, b; removed c` or `catalog: none`,
+ *      which the release workflow turns into its sync commit message
+ *
+=======
  *
  * When adding a new plugin, just create:
  *   plugins/<name>/.claude-plugin/plugin.json
@@ -34,6 +40,12 @@ const MARKETPLACE_PATH = path.join(ROOT, '.claude-plugin', 'marketplace.json');
 const CONFIG_PATH = path.join(ROOT, 'release-please-config.json');
 const MANIFEST_PATH = path.join(ROOT, '.release-please-manifest.json');
 
+// Release Please component of the root package `.`; new-marketplace sets it to the marketplace name.
+const ROOT_COMPONENT = 'template';
+const ROOT_INITIAL_VERSION = '1.0.0';
+// Commits up to this one stay out of the first root changelog.
+const ROOT_BOOTSTRAP_SHA = '7cbfe518610a5182ec7cf11a2f5ada8373626c63';
+
 const PluginJson = z.looseObject({
   name: z.string(),
   version: z.string().optional(),
@@ -48,7 +60,10 @@ const MarketplaceEntry = z.looseObject({
   keywords: z.array(z.string()).optional(),
 });
 
-const Marketplace = z.looseObject({ plugins: z.array(MarketplaceEntry) });
+// Former plugin name -> its current name, or null for a removed plugin.
+const Renames = z.record(z.string(), z.string().nullable());
+
+const Marketplace = z.looseObject({ plugins: z.array(MarketplaceEntry), renames: Renames.optional() });
 
 const Manifest = z.record(z.string(), z.string());
 
@@ -59,8 +74,10 @@ const ReleaseConfig = z.object({
   'bump-patch-for-minor-pre-major': z.boolean(),
   'include-component-in-tag': z.boolean(),
   'include-v-in-tag': z.boolean(),
+  'tag-separator': z.string(),
   'pull-request-title-pattern': z.string(),
   'separate-pull-requests': z.boolean(),
+  'bootstrap-sha': z.string(),
   'changelog-sections': z.array(
     z.object({ type: z.string(), section: z.string(), hidden: z.boolean().optional() }),
   ),
@@ -68,14 +85,19 @@ const ReleaseConfig = z.object({
     z.string(),
     z.object({
       component: z.string(),
+      'release-type': z.string().optional(),
       'changelog-path': z.string(),
-      'extra-files': z.array(z.object({ type: z.string(), path: z.string(), jsonpath: z.string() })),
+      'exclude-paths': z.array(z.string()).optional(),
+      'extra-files': z.array(z.object({ type: z.string(), path: z.string(), jsonpath: z.string() })).optional(),
     }),
   ),
 });
 
 type PluginJson = z.infer<typeof PluginJson>;
 type Marketplace = z.infer<typeof Marketplace>;
+
+const CatalogChanges = z.object({ added: z.array(z.string()), removed: z.array(z.string()) });
+type CatalogChanges = z.infer<typeof CatalogChanges>;
 
 function readJson<T extends z.ZodType>(file: string, schema: T): z.infer<T> {
   return schema.parse(JSON.parse(fs.readFileSync(file, 'utf8')));
@@ -113,13 +135,38 @@ function discoverPlugins(): { dirName: string; json: PluginJson }[] {
   return plugins;
 }
 
-function syncMarketplace(plugins: { dirName: string; json: PluginJson }[]): Marketplace {
+function syncMarketplace(plugins: { dirName: string; json: PluginJson }[]): {
+  marketplace: Marketplace;
+  changes: CatalogChanges;
+} {
+  const catalog: CatalogChanges = { added: [], removed: [] };
   // Validated, then kept as read: parsing reorders keys and the file keeps its own order.
   const raw: unknown = JSON.parse(fs.readFileSync(MARKETPLACE_PATH, 'utf8'));
   Marketplace.parse(raw);
   const marketplace = raw as Marketplace;
-  const existingByName = new Map(marketplace.plugins.map((p, i) => [p.name, i]));
   let updated = false;
+
+  // Drop entries whose ./plugins/<dir> is gone and record each name in `renames` (never delete keys).
+  const discoveredNames = new Set(plugins.map((p) => p.json.name));
+  const kept = marketplace.plugins.filter((entry) => {
+    const source = entry.source;
+    const gone =
+      typeof source === 'string' &&
+      source.startsWith('./plugins/') &&
+      !fs.existsSync(path.join(ROOT, source)) &&
+      !discoveredNames.has(entry.name);
+    if (gone) {
+      marketplace.renames = { ...marketplace.renames, [entry.name]: marketplace.renames?.[entry.name] ?? null };
+      catalog.removed.push(entry.name);
+      console.log(`Removed ${entry.name}: ${source} no longer exists (recorded in renames)`);
+    }
+    return !gone;
+  });
+  if (kept.length !== marketplace.plugins.length) {
+    marketplace.plugins = kept;
+    updated = true;
+  }
+  const existingByName = new Map(marketplace.plugins.map((p, i) => [p.name, i]));
 
   for (const plugin of plugins) {
     const pj = plugin.json;
@@ -162,6 +209,7 @@ function syncMarketplace(plugins: { dirName: string; json: PluginJson }[]): Mark
         keywords: pj.keywords || [],
       });
       updated = true;
+      catalog.added.push(pj.name);
       console.log(`Added new plugin: ${pj.name}`);
     }
   }
@@ -172,7 +220,15 @@ function syncMarketplace(plugins: { dirName: string; json: PluginJson }[]): Mark
     console.log('Updated .claude-plugin/marketplace.json');
   }
 
-  return marketplace;
+  return { marketplace, changes: CatalogChanges.parse(catalog) };
+}
+
+function catalogSummary({ added, removed }: CatalogChanges): string {
+  const parts = [
+    ...(added.length > 0 ? [`added ${added.join(', ')}`] : []),
+    ...(removed.length > 0 ? [`removed ${removed.join(', ')}`] : []),
+  ];
+  return `catalog: ${parts.length > 0 ? parts.join('; ') : 'none'}`;
 }
 
 function generateReleaseConfig(marketplace: Marketplace): void {
@@ -181,6 +237,15 @@ function generateReleaseConfig(marketplace: Marketplace): void {
 
   const packages: z.infer<typeof ReleaseConfig>['packages'] = {};
   const manifest: Record<string, string> = {};
+
+  // The template itself (everything outside plugins/) versions as one package with its own CHANGELOG.md.
+  packages['.'] = {
+    component: ROOT_COMPONENT,
+    'release-type': 'simple',
+    'changelog-path': 'CHANGELOG.md',
+    'exclude-paths': ['plugins'],
+  };
+  manifest['.'] = existingManifest['.'] || ROOT_INITIAL_VERSION;
 
   marketplace.plugins.forEach((plugin) => {
     const pluginPath = `plugins/${plugin.name}`;
@@ -218,8 +283,12 @@ function generateReleaseConfig(marketplace: Marketplace): void {
     'bump-patch-for-minor-pre-major': false,
     'include-component-in-tag': true,
     'include-v-in-tag': true,
+    // Tag = <component><separator>v<version>; "--" yields <plugin>--v<version>, the form
+    // Claude Code resolves dependency ranges against.
+    'tag-separator': '--',
     'pull-request-title-pattern': 'chore(release): ${component} ${version}',
     'separate-pull-requests': true,
+    'bootstrap-sha': ROOT_BOOTSTRAP_SHA,
     'changelog-sections': [
       { type: 'feat', section: 'Features' },
       { type: 'fix', section: 'Bug Fixes' },
@@ -241,8 +310,9 @@ function main(): void {
   const plugins = discoverPlugins();
   console.log(`Discovered ${plugins.length} plugin(s) in plugins/`);
 
-  const marketplace = syncMarketplace(plugins);
+  const { marketplace, changes } = syncMarketplace(plugins);
   generateReleaseConfig(marketplace);
+  console.log(catalogSummary(changes));
 }
 
 main();
